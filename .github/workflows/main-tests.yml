@@ -26,6 +26,7 @@ jobs:
           - {version: 'v4', java: '21', redis: '8', test-alias: test-v4}
 
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -68,6 +69,7 @@ jobs:
         redis: ['5', '6', '7', '8']
 
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -445,16 +447,23 @@ jobs:
 
       - name: Start Redis Cluster topology
         run: |
+          # Redis 8.12+ requires an explicit opt-in for a plaintext cluster bus.
+          # All nodes use the runner's loopback interface. Redis 7 lacks this option.
+          cluster_bus_opts=()
+          if [[ "${{ matrix.redis }}" == "8" ]]; then
+            cluster_bus_opts=(--cluster-bus-port-protected-mode no)
+          fi
+
           # Create masters first, then attach replicas to explicit master IDs so
           # ports 7000-7002 remain deterministic routing seeds and primaries.
           for port in 7000 7001 7002 7003 7004 7005; do
             docker run -d --name carmine-cluster-$port --network host redis:${{ matrix.redis }} \
-              redis-server --port $port --save '' --appendonly no \
+              redis-server --bind 127.0.0.1 --port $port --save '' --appendonly no \
               --cluster-enabled yes --cluster-config-file nodes.conf \
               --cluster-node-timeout 5000 \
               --cluster-announce-ip 127.0.0.1 \
               --cluster-announce-port $port \
-              --cluster-announce-bus-port $((port + 10000))
+              --cluster-announce-bus-port $((port + 10000)) "${cluster_bus_opts[@]}"
           done
 
           redis_ready=false

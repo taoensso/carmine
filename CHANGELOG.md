@@ -2,6 +2,25 @@ This project uses [**Break Versioning**](https://www.taoensso.com/break-versioni
 
 ---
 
+# `v4.0.0-alpha1` (2026-12-08)
+
+- **Dependency**: [on Clojars](https://clojars.org/com.taoensso/carmine/versions/4.0.0-alpha1)
+- **Versioning**: [Break Versioning](https://www.taoensso.com/break-versioning)
+
+This is the **first public preview of Carmine v4**: a major rewrite of Carmine's core that adds support for RESP3, Redis Sentinel and Redis Cluster.
+
+Please see the [**v4 preview guide**](https://github.com/taoensso/carmine/wiki/5-Carmine-v4) for motivation, examples, current limitations, and migration from v3.
+
+**For v3 users**: there are no breaking changes to the v3 API (`taoensso.carmine`), so this is a safe update from `v3.8.1`. v4 lives in its own `taoensso.carmine-v4` namespace alongside v3. The two can run in the same process and share Redis data (including message queues), so you can migrate one part of an application at a time, or not at all.
+
+**For v4 testers**: v4 is not a drop-in namespace replacement for v3, and its API **may still change** before the final release. Please use it for evaluation and feedback rather than production.
+
+Please report any unexpected problems on [GitHub](https://github.com/taoensso/carmine/issues), thanks! 🙏
+
+\- [Peter Taoussanis](https://www.taoensso.com)
+
+---
+
 # `v3.8.1` (2026-12-08)
 
 - **Dependency**: [on Clojars](https://clojars.org/com.taoensso/carmine/versions/3.8.1)
@@ -96,7 +115,7 @@ As usual please **test before updating production** and report any unexpected pr
 
 This is a **major feature and maintenance release** focused on Carmine's message queue.
 
-As usual please **test before updating production** and report any unexpected problems to the [Slack channel](http://taoensso.com/carmine/slack) or [GitHub](https://github.com/taoensso/carmine/issues), thanks! 🙏
+As usual please **test before updating production** and report any unexpected problems on [GitHub](https://github.com/taoensso/carmine/issues), thanks! 🙏
 
 \- [Peter Taoussanis](https://www.taoensso.com)
 
@@ -175,7 +194,7 @@ Please **test carefully before updating production** (particularly MQ workloads)
 - **Dependency**: [on Clojars](https://clojars.org/com.taoensso/carmine/versions/3.5.0)
 - **Versioning**: [Break Versioning](https://www.taoensso.com/break-versioning)
 
-This is a **major maintenance release** with many improvements. It includes a [breaking change](https://github.com/taoensso/carmine/commit/ee75844c6515f6e692fd6fdb2c6fe57ee7aaede1) regarding Carmine's logging. Please report any unexpected problems to the [Slack channel](http://taoensso.com/carmine/slack) or [GitHub](https://github.com/taoensso/carmine/issues).
+This is a **major maintenance release** with many improvements. It includes a [breaking change](https://github.com/taoensso/carmine/commit/ee75844c6515f6e692fd6fdb2c6fe57ee7aaede1) regarding Carmine's logging. Please report any unexpected problems on [GitHub](https://github.com/taoensso/carmine/issues).
 
 A big thanks to all contributors and testers on this release! 🙏
 
