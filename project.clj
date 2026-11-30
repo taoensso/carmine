@@ -10,7 +10,7 @@
   :test-paths ["test" #_"src"]
 
   :dependencies
-  [[com.taoensso/encore              "3.172.1"]
+  [[com.taoensso/encore              "3.173.1"]
    [com.taoensso/nippy               "3.9.0"]
    [com.taoensso/trove               "1.2.0"]
    ;; v2.13.x changes `GenericObjectPool.invalidateObject` (POOL-424)
@@ -21,9 +21,9 @@
 
   :profiles
   {;; :default [:base :system :user :provided :dev]
-   :provided {:dependencies [[org.clojure/clojure "1.12.6"]]}
+   :provided {:dependencies [[org.clojure/clojure "1.12.7"]]}
    :c1.13    {:dependencies [[org.clojure/clojure "1.13.0-alpha11"]]}
-   :c1.12    {:dependencies [[org.clojure/clojure "1.12.5"]]}
+   :c1.12    {:dependencies [[org.clojure/clojure "1.12.7"]]}
    :c1.11    {:dependencies [[org.clojure/clojure "1.11.4"]]}
    :c1.10    {:dependencies [[org.clojure/clojure "1.10.3"]]}
 
