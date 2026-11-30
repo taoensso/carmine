@@ -16,7 +16,7 @@
     (connections :as conns)
     (commands    :as commands)]))
 
-(enc/assert-min-encore-version [3 172 1])
+(enc/assert-min-encore-version [3 173 1])
 
 ;;;; Connections
 

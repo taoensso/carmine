@@ -10,7 +10,7 @@
   :test-paths ["test" #_"src"]
 
   :dependencies
-  [[com.taoensso/encore              "3.172.1"]
+  [[com.taoensso/encore              "3.173.1"]
    [com.taoensso/nippy               "3.9.0"]
    [com.taoensso/trove               "1.2.0"]
    ;; v2.13.x changes `GenericObjectPool.invalidateObject` (POOL-424)
