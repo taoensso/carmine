@@ -308,6 +308,11 @@
   `mcontent` should be wrapped for client's automatic Nippy freezing."
   [qname mid mcontent
    {:keys [init-backoff-ms lock-ms can-update? can-requeue? reset-init-backoff?]}]
+
+  (when (contains? #{"end-of-circle" :end-of-circle} mid) ; Internal marker
+    (truss/ex-info! "[Carmine/mq] Reserved message id"
+      {:eid :carmine.mq/invalid-mid, :mid mid}))
+
   [:lua @lua-enqueue_
    {:qk-messages      (qkey qname :messages)
     :qk-messages-rq   (qkey qname :messages-rq)

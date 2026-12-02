@@ -2,6 +2,7 @@
   (:require
    [clojure.test     :as test :refer [deftest testing is]]
    [taoensso.encore  :as enc]
+   [taoensso.truss   :as truss]
    [taoensso.carmine :as car  :refer [wcar]]
    [taoensso.carmine.message-queue :as mq]
    [taoensso.carmine.impl.mq :as impl]
@@ -112,7 +113,11 @@
         (is (subvec? poll-reply ["handle" "mid1" :msg1b 1 default-lock-ms #_udt]))])
      (is (=       (wcar* (msg-status tq :mid1)) :locked))
      (is (= (subvec (wcar* (dequeue tq)) 0 2) ["sleep" "end-of-circle"]))
-     (is (contains? (mq/queue-names conn-opts) tq))]))
+     (is (contains? (mq/queue-names conn-opts) tq))
+     (is (every? #(= (:eid (ex-data (truss/throws (wcar* (enqueue tq :msg {:mid %})))))
+                     :carmine.mq/invalid-mid)
+           ["end-of-circle" :end-of-circle])
+       "Reserved mid")]))
 
 (deftest init-backoff
   (testing "Enqueue with initial backoff"
