@@ -179,6 +179,11 @@ elseif (status == 'done') then
       -- (We're appropriating the requeue mechanism here)
 
       if not is_rq then -- Else already pending
+         -- Move (don't copy) mid's entry from circle to priority queue, so
+         -- that re-enqueues after handling can't accumulate entries. LREM
+         -- scans from circle head, where dequeued mids go: short if
+         -- re-enqueued soon after handling, else up to O(n).
+         redis.call('lrem',  _:qk-mid-circle, 1, _:mid);
          redis.call('lpush', _:qk-mids-ready, _:mid); -- -> Priority queue
          interrupt_sleep();
       end

@@ -524,18 +524,54 @@
       (is (=         (wcar* (dequeue tq {:default-lock-ms 100}))       ["skip" "did-requeue"]))
       (is (subvec?   (wcar* (dequeue tq)) ["handle" "mid1" :msg1b 1 default-lock-ms]))])
 
-   (testing "Repeat enqueues while :done-with-requeue don't grow the ready list"
+   (testing "Repeat enqueues while :done-with-requeue don't grow the mid lists"
      (clear-tq!)
-     (let [nready #(count (:ready (impl/queue-mids client tq)))]
+     (let [nentries
+           (fn []
+             (let [{:keys [ready circle]} (impl/queue-mids client tq)]
+               (count (filter #{"mid1"} (concat ready circle)))))]
+
        [(is (:success? (wcar* (enqueue tq :msg1a {:mid :mid1}))))
         (do (test-handler (fn [_m] {:status :success})) :ran-handler)
         (is (= (wcar* (msg-status tq :mid1)) :done-awaiting-gc))
         (is (= (wcar* (enqueue    tq :msg1b {:mid :mid1})) {:success? true, :action :added, :mid :mid1}))
         (is (= (wcar* (msg-status tq :mid1)) :done-with-requeue))
-        (is (= (nready) 1))
+        (is (= (nentries) 1))
         (is (= (wcar* (enqueue tq :msg1c {:mid :mid1}))                    {:success? false, :error :already-queued}))
         (is (= (wcar* (enqueue tq :msg1d {:mid :mid1, :can-update? true})) {:success? true, :action :updated, :mid :mid1}))
-        (is (= (nready) 1))]))
+        (is (= (nentries) 1))]))
+
+   (testing "Repeat enqueues after success don't grow the mid lists"
+     (clear-tq!)
+     (wcar* (enqueue tq :msg1a {:mid :mid1}))
+     (let [nentries
+           (fn []
+             (let [{:keys [ready circle]} (impl/queue-mids client tq)]
+               (count (filter #{"mid1"} (concat ready circle)))))
+
+           handle-then-enqueue!
+           (fn []
+             (let [lock-token (enc/uuid-str)
+                   poll-reply
+                   (loop [n 0]
+                     (let [reply (wcar* (dequeue tq nil lock-token))]
+                       (if (or (= (first reply) "handle") (>= n 8))
+                         reply
+                         (recur (inc n)))))
+
+                   result
+                   (impl/handle1 client tq (fn [_m] {:status :success}) poll-reply
+                     {:lock-token lock-token})]
+
+               [result (wcar* (enqueue tq :msg1b {:mid :mid1}))]))]
+
+       [(is (= (vec (repeatedly 5 handle-then-enqueue!))
+               (vec (repeat 5 [[:handled :success] {:success? true, :action :added, :mid :mid1}]))))
+        (is (= (wcar* (msg-status tq :mid1)) :done-with-requeue))
+        (is (= (nentries) 1))
+        (is (= (:ready (impl/queue-mids client tq)) ["mid1"]) "Still prioritized")
+        (is (= (wcar* (dequeue tq)) ["skip" "did-requeue"]))
+        (is (subvec? (wcar* (dequeue tq)) ["handle" "mid1" :msg1b 1]))]))
 
    (testing "Enqueue while :done-awaiting-gc honours init backoff"
      (clear-tq!)
@@ -1456,18 +1492,14 @@
                (let [reply (wcar* (dequeue tq nil lock-token))]
                  (if (or (= (first reply) "handle") (>= n 8))
                    reply
-                   (recur (inc n)))))]))
-
-        handle-next!
-        (fn [hf]
-          (let [[lock-token poll-reply] (lock-next!)]
-            (impl/handle1 client tq hf poll-reply {:lock-token lock-token})))]
+                   (recur (inc n)))))]))]
 
     [(testing "Total counts each mid once"
        (clear-tq!)
        (wcar* (enqueue tq :msg1 {:mid :mid1}) (enqueue tq :msg2 {:mid :mid2}))
-       (handle-next! (fn [_m] {:status :success}))
-       (wcar* (enqueue tq :msg1b {:mid :mid1})) ; Copied to ready list
+       (wcar* (mq/cancel tq :mid1))
+       (wcar* (dequeue   tq))                  ; GC mid1, leaving its entry in circle until trimmed
+       (wcar* (enqueue   tq :msg1b {:mid :mid1})) ; New entry in ready list
        (let [{:keys [ready circle]} (impl/queue-mids client tq)]
          [(is (= (+ (count ready) (count circle)) 4) "mid1 x2, mid2, end-of-circle")
           (is (enc/submap? (mq/queue-status conn-opts tq) {:ntotal 2}))]))
