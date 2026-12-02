@@ -95,16 +95,16 @@ local clear_stale_lock = function()
    redis.call('hdel', _:qk-lock-tokens, _:mid);
 end
 
-if (status == 'nx') then
-   -- {nil, _bo, _rq} -> add to queue
-
+local add_new = function(has_entry)
    -- Ensure that mid-circle is initialized
    if redis.call('exists', _:qk-mid-circle) ~= 1 then
       redis.call('lpush',  _:qk-mid-circle, 'end-of-circle');
    end
 
    if reset_init_backoff() then
-      redis.call('lpush', _:qk-mid-circle, _:mid); -- -> Maintenance queue
+      if not has_entry then
+         redis.call('lpush', _:qk-mid-circle, _:mid); -- -> Maintenance queue
+      end
 
       -- Ensure that workers sleep no later than this backoff's expiry
       local due      = now + tonumber(_:init-bo);
@@ -119,6 +119,26 @@ if (status == 'nx') then
    reset_in_queue();
    interrupt_sleep();
    return {'added'};
+end
+
+local clear_done = function()
+   -- As dequeue.lua's full GC, but keeps mid's existing list entry
+   redis.call('hdel', _:qk-messages,      _:mid);
+   redis.call('hdel', _:qk-messages-rq,   _:mid);
+   redis.call('hdel', _:qk-lock-times,    _:mid);
+   redis.call('hdel', _:qk-lock-times-rq, _:mid);
+   redis.call('hdel', _:qk-udts,          _:mid);
+   redis.call('hdel', _:qk-locks,         _:mid);
+   redis.call('hdel', _:qk-backoffs,      _:mid);
+   redis.call('hdel', _:qk-nattempts,     _:mid);
+   redis.call('hdel', _:qk-lock-tokens,   _:mid);
+   redis.call('srem', _:qk-done,          _:mid);
+   redis.call('srem', _:qk-requeue,       _:mid);
+end
+
+if (status == 'nx') then
+   -- {nil, _bo, _rq} -> add to queue
+   return add_new(false);
 
 elseif (status == 'queued') then
    if can_upd then
@@ -154,7 +174,7 @@ elseif (status == 'done') then
       else
 	 return {false, 'backoff'};
       end
-   else
+   elseif (is_rq or (tonumber(_:init-bo) == 0)) then
       -- {done, -bo, *rq} -> ensure/update in requeue
       -- (We're appropriating the requeue mechanism here)
 
@@ -164,6 +184,11 @@ elseif (status == 'done') then
       end
 
       return ensure_update_in_requeue();
+   else
+      -- {done, -bo, -rq} with init backoff (which requeue would ignore)
+      -- -> add as new, as if already GC'd
+      clear_done();
+      return add_new(true);
    end
 
 end

@@ -530,7 +530,20 @@
         (is (= (nready) 1))
         (is (= (wcar* (enqueue tq :msg1c {:mid :mid1}))                    {:success? false, :error :already-queued}))
         (is (= (wcar* (enqueue tq :msg1d {:mid :mid1, :can-update? true})) {:success? true, :action :updated, :mid :mid1}))
-        (is (= (nready) 1))]))])
+        (is (= (nready) 1))]))
+
+   (testing "Enqueue while :done-awaiting-gc honours init backoff"
+     (clear-tq!)
+     [(is (:success? (wcar* (enqueue tq :msg1a {:mid :mid1}))))
+      (do (test-handler (fn [_m] {:status :success})) :ran-handler)
+      (is (= (wcar* (msg-status tq :mid1)) :done-awaiting-gc))
+      (is (= (wcar* (enqueue tq :msg1b {:mid :mid1, :init-backoff-ms 60000}))
+            {:success? true, :action :added, :mid :mid1}))
+      (is (= (wcar* (msg-status tq :mid1)) :queued-with-backoff))
+      (is (enc/submap? (impl/queue-mids client tq) {:ready [], :circle ["mid1" "end-of-circle"]})
+        "Existing list entry reused")
+      (is (= (subvec (wcar* (dequeue tq)) 0 2) ["sleep" "end-of-circle"]))
+      (is (= (wcar* (dequeue tq)) ["skip" "queued-with-backoff"]))])])
 
 (deftest cancel
   [(testing "Nothing to cancel"
@@ -563,6 +576,15 @@
         "Can enqueue again right away")
       (is (= (wcar* (dequeue tq)) ["skip" "did-requeue"]))
       (is (subvec? (wcar* (dequeue tq)) ["handle" "mid1" :msg1c 1 default-lock-ms #_udt]))])
+
+   (testing "Re-enqueued cancelled mid waits behind mids already ready"
+     (clear-tq!)
+     (wcar* (enqueue tq :msg1 {:mid :mid1}) (enqueue tq :msg2 {:mid :mid2}))
+     [(is (= (wcar* (mq/cancel tq :mid1)) :queued))
+      (is (= (wcar* (enqueue   tq :msg1b {:mid :mid1})) {:success? true, :action :added, :mid :mid1}))
+      (is (= (wcar* (dequeue tq)) ["skip" "did-requeue"]))
+      (is (subvec? (wcar* (dequeue tq)) ["handle" "mid2"]))
+      (is (subvec? (wcar* (dequeue tq)) ["handle" "mid1" :msg1b 1]))])
 
    (testing "Cancel while :locked"
      (clear-tq!)

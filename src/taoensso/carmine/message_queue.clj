@@ -202,6 +202,7 @@
       `:can-requeue?`    - When true, will mark message with `:locked` or
                            `:done-with-backoff` status so that it will be
                            automatically requeued after garbage collection.
+                           Requeued messages ignore `:init-backoff-ms`.
 
       `:reset-init-backoff?` - When true, will reschedule an mid still awaiting
                                handling to become due after `:init-backoff-ms`

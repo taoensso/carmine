@@ -101,6 +101,10 @@
   <path class="edge worker" marker-end="url(#arrow-worker)" d="M975,290 H1020 V70 H75 V264"/>
   <text class="worker mid" x="560" y="62">garbage collect</text>
 
+  <!-- :done-awaiting-gc -> :queued-with-backoff (as if already GC'd) -->
+  <path class="edge producer" marker-end="url(#arrow-producer)" d="M975,278 H1000 V92 H340 V124"/>
+  <text class="producer mid" x="670" y="108">enqueue with :init-backoff-ms</text>
+
   <!-- Nodes -->
 
   <rect class="node" x="40"  y="264" width="120" height="52" rx="8"/>
@@ -155,7 +159,7 @@
   <g class="note">
     <text x="40" y="592">¹ Retried instead (like :retry) when the worker has :error-retry-backoff-ms.</text>
     <text x="40" y="610">² Worker has :max-attempts and the message still needs a retry. Calls :on-give-up first.</text>
-    <text x="40" y="628">³ Needs :can-requeue? while the message is :done-with-backoff.</text>
+    <text x="40" y="628">³ From :done-awaiting-gc: only without :init-backoff-ms. From :done-with-backoff: needs :can-requeue?, and ignores :init-backoff-ms.</text>
     <text x="40" y="652">A handler whose lock expired (and message was taken again) or whose message was cancelled is fenced: its result is ignored.</text>
   </g>
 </svg>
