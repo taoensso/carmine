@@ -1419,3 +1419,38 @@
      (is (<= 50 (:head-age-ms (mq/queue-status conn-opts tq)) 5000) "Age of oldest ready message")
      (is (enc/submap? (mq/queue-status conn-opts tq) {:nqueued 2, :nbackoff 1}))
      (do (clear-tq!) :cleared)]))
+
+(deftest queue-size-counts
+  (let [lock-next! ; Returns [<lock-token> <poll-reply>]
+        (fn []
+          (let [lock-token (enc/uuid-str)]
+            [lock-token
+             (loop [n 0]
+               (let [reply (wcar* (dequeue tq nil lock-token))]
+                 (if (or (= (first reply) "handle") (>= n 8))
+                   reply
+                   (recur (inc n)))))]))
+
+        handle-next!
+        (fn [hf]
+          (let [[lock-token poll-reply] (lock-next!)]
+            (impl/handle1 client tq hf poll-reply {:lock-token lock-token})))]
+
+    [(testing "Total counts each mid once"
+       (clear-tq!)
+       (wcar* (enqueue tq :msg1 {:mid :mid1}) (enqueue tq :msg2 {:mid :mid2}))
+       (handle-next! (fn [_m] {:status :success}))
+       (wcar* (enqueue tq :msg1b {:mid :mid1})) ; Copied to ready list
+       (let [{:keys [ready circle]} (impl/queue-mids client tq)]
+         [(is (= (+ (count ready) (count circle)) 4) "mid1 x2, mid2, end-of-circle")
+          (is (enc/submap? (mq/queue-status conn-opts tq) {:ntotal 2}))]))
+
+     (testing "Locked mids don't keep an expired backoff"
+       (clear-tq!)
+       (wcar* (enqueue tq :msg1 {:mid :mid1 :init-backoff-ms 1}))
+       (Thread/sleep 10)
+       [(is (subvec? (second (lock-next!)) ["handle" "mid1"]))
+        (do (wcar* (enqueue tq :msg2 {:mid :mid2})) :enqueued)
+        (is (enc/submap? (mq/queue-status conn-opts tq) {:nqueued 1, :nlocked 1, :nbackoff 0}))])
+
+     (do (clear-tq!) :cleared)]))

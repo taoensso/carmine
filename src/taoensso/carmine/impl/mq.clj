@@ -153,18 +153,19 @@
 (comment (->message-status ["queued" "1" nil]))
 
 (defn- reqs-queue-counts
-  "Requests for [nlocked nbackoff nready ncircle ndone]"
+  "Requests for [nlocked nbackoff ntotal ndone]"
   [qname]
   (let [qk (partial qkey qname)]
     [["HLEN"  (qk :locks)]
      ["HLEN"  (qk :backoffs)]
-     ["LLEN"  (qk :mids-ready)]
-     ["LLEN"  (qk :mid-circle)]
+     ["HLEN"  (qk :messages)]
      ["SCARD" (qk :done)]]))
 
 (defn- -queue-status [queue-counts]
-  (let [[^long nlocked ^long nbackoff ^long nready ^long ncircle ^long ndone] queue-counts
-        ntotal  (max 0 (dec (+ nready ncircle))) ; dec for eoq
+  (let [[^long nlocked ^long nbackoff ^long ntotal ^long ndone] queue-counts
+
+        ;; Approx: done mids with a (dedupe) backoff are subtracted twice, and
+        ;; queued mids whose backoff expired aren't counted until handled
         nqueued (max 0 (- ntotal (+ nlocked nbackoff ndone)))]
 
     {:nqueued  nqueued  ; Also called "queue-size"
