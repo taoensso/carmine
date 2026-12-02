@@ -50,9 +50,9 @@ local function process(mid, mid_src, defer)
          redis.call('hget', _:qk-messages-rq, mid) or
          redis.call('hget', _:qk-messages,    mid); -- Deprecated (for qk-requeue)
 
-         local lock_ms =
-         tonumber(redis.call('hget', _:qk-lock-times-rq, mid)) or
-         tonumber(_:default-lock-ms);
+         -- Keep only an explicit lock time, the handling worker provides
+         -- its own default
+         local lock_ms = tonumber(redis.call('hget', _:qk-lock-times-rq, mid));
 
          redis.call('hset', _:qk-messages, mid, mcontent);
          redis.call('hset', _:qk-udts,     mid, now);

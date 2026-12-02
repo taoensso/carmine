@@ -507,6 +507,18 @@
        [(is (= (vec (repeatedly 5 handle-with-requeue!)) (vec (repeat 5 [:handled :success]))))
         (is (= (nentries) 1))]))
 
+   (testing "Requeue without lock time gets handling worker's default, not promoting worker's"
+     (clear-tq!)
+     (wcar* (enqueue tq :msg1a {:mid :mid1}))
+     (let [lock-token (enc/uuid-str)
+           poll-reply (wcar* (dequeue tq nil lock-token))]
+       (wcar* (enqueue tq :msg1b {:mid :mid1, :can-requeue? true}))
+       (impl/handle1 client tq (fn [_m] {:status :success}) poll-reply {:lock-token lock-token}))
+
+     [(is (= (subvec (wcar* (dequeue tq {:default-lock-ms 100})) 0 2) ["sleep" "end-of-circle"]))
+      (is (=         (wcar* (dequeue tq {:default-lock-ms 100}))       ["skip" "did-requeue"]))
+      (is (subvec?   (wcar* (dequeue tq)) ["handle" "mid1" :msg1b 1 default-lock-ms]))])
+
    (testing "Repeat enqueues while :done-with-requeue don't grow the ready list"
      (clear-tq!)
      (let [nready #(count (:ready (impl/queue-mids client tq)))]
