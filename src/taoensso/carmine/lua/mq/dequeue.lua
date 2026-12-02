@@ -70,7 +70,10 @@ local function process(mid, mid_src, defer)
          redis.call('srem',  _:qk-done,          mid);
          redis.call('srem',  _:qk-requeue,       mid);
 
-         redis.call('lpush', _:qk-mids-ready,    mid); -- -> Priority queue (>once okay)
+         -- Move (don't copy) to priority queue, so that repeated requeues
+         -- can't accumulate list entries. Mid is always at circle head here.
+         redis.call('ltrim', _:qk-mid-circle,    1, -1);
+         redis.call('lpush', _:qk-mids-ready,    mid);
 
          return {'skip', 'did-requeue'};
       else
