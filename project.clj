@@ -1,4 +1,4 @@
-(defproject com.taoensso/carmine "3.7.1"
+(defproject com.taoensso/carmine "3.8.0"
   :author "Peter Taoussanis <https://www.taoensso.com>"
   :description "Redis client + message queue for Clojure"
   :url "https://github.com/taoensso/carmine"
@@ -10,8 +10,8 @@
   :test-paths ["test" #_"src"]
 
   :dependencies
-  [[com.taoensso/encore              "3.173.1"]
-   [com.taoensso/nippy               "3.9.0"]
+  [[com.taoensso/encore            "3.173.1"]
+   [com.taoensso/nippy              "3.10.0"]
    [com.taoensso/trove               "1.2.0"]
    ;; v2.13.x changes `GenericObjectPool.invalidateObject` (POOL-424)
    ;; in a way that can mask errors (POOL-431); revisit after:

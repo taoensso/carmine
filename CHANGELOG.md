@@ -2,6 +2,41 @@ This project uses [**Break Versioning**](https://www.taoensso.com/break-versioni
 
 ---
 
+# `v3.8.0` (2026-12-02)
+
+- **Dependency**: [on Clojars](https://clojars.org/com.taoensso/carmine/versions/3.8.0)
+- **Versioning**: [Break Versioning](https://www.taoensso.com/break-versioning)
+
+This is a **security and maintenance** release, recommended for all users.
+
+It updates [Nippy](https://www.taoensso.com/nippy) (Carmine's built-in serialization library) to v3.10.0 to fix two **security vulnerabilities** that could affect you if Carmine deserializes **untrusted bytes** from Redis (bytes supplied or altered by an untrusted party).
+
+Most users can upgrade without changes. But if you store exceptions or other *non-native* Nippy objects that use Nippy’s **Java Serializable fallback**, then please **test reading representative saved values** with Carmine v3.8.0 using your usual [allowlist](https://cljdoc.org/d/com.taoensso/nippy/CURRENT/api/taoensso.nippy#*thaw-serializable-allowlist*) before updating production.
+
+For more information see [Nippy v3.10.0's release notes](https://github.com/taoensso/nippy/releases/tag/v3.10.0).
+
+And as always please **report any unexpected problems** on [GitHub](https://github.com/taoensso/carmine/issues). Thanks! 🙏
+
+Sincere apologies for the hassle on this! - [Peter Taoussanis](https://www.taoensso.com)
+
+## Since `v3.7.1` (2026-11-21)
+
+### Security
+
+- Update to [Nippy v3.10.0](https://github.com/taoensso/nippy/releases/tag/v3.10.0) ([GHSA-3j76-gphv-mwch](https://github.com/taoensso/nippy/security/advisories/GHSA-3j76-gphv-mwch)) ([GHSA-r257-vm5v-7wqc](https://github.com/taoensso/nippy/security/advisories/GHSA-r257-vm5v-7wqc))
+
+### Fixes
+
+- \[fix] \[mq] Repeatedly re-enqueuing a message id soon after it was handled could accumulate duplicate queue entries in Redis [[baeb5e09](https://github.com/taoensso/carmine/commit/baeb5e09)]
+- \[fix] \[mq] `enqueue` now rejects the reserved message id `"end-of-circle"` (or `:end-of-circle`), which could never be delivered [[336a433f](https://github.com/taoensso/carmine/commit/336a433f)]
+- \[fix] \[mq] Honour `:init-backoff-ms` when re-enqueuing a completed message id before garbage collection [[34ae88d1](https://github.com/taoensso/carmine/commit/34ae88d1)]
+- \[fix] \[mq] Improve `queue-size` and `queue-status` estimates by counting distinct messages and clearing expired backoffs when handling starts [[319b5374](https://github.com/taoensso/carmine/commit/319b5374)]
+- \[fix] \[mq] Requeued messages now use the handling worker's default `:lock-ms` when no explicit lock time was supplied [[79a4f6be](https://github.com/taoensso/carmine/commit/79a4f6be)]
+- \[fix] \[mq] Repeatedly requeuing a message during handling with `:can-requeue?` could accumulate duplicate queue entries in Redis [[ce024e21](https://github.com/taoensso/carmine/commit/ce024e21)]
+- \[fix] \[mq] The default queue monitor now repeats size warnings after its backoff while the queue stays over `max-queue-size` [[ef05ed74](https://github.com/taoensso/carmine/commit/ef05ed74)]
+
+---
+
 # `v3.7.1` (2026-11-21)
 
 - **Dependency**: [on Clojars](https://clojars.org/com.taoensso/carmine/versions/3.7.1)
