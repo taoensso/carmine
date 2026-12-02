@@ -6,6 +6,7 @@
    [taoensso.carmine.message-queue :as mq]
    [taoensso.carmine.impl.mq :as impl]
    [taoensso.nippy.tools :as nippy-tools]
+   [taoensso.trove       :as trove]
    [taoensso.carmine.tests.config :as config]))
 
 (comment
@@ -1154,6 +1155,18 @@
       [(is (:closed? @worker))
        (is (not (:running? @worker)))
        (is (nil? (mq/start worker)))])))
+
+(deftest monitor-warnings
+  (testing "Size warnings are rate-limited, and repeat after the backoff"
+    (let [ids_    (atom [])
+          monitor (mq/monitor-fn tq 1 50)]
+      (binding [trove/*log-fn* (fn [_ns _coords _level id _data] (swap! ids_ conj id))]
+        [(do (monitor {:queue-size 1}) (is (= (count @ids_) 0) "Not over max"))
+         (do (run! #(monitor {:queue-size %}) [2 2])
+             (is (= (count @ids_) 1)))
+         (do (Thread/sleep 100) (monitor {:queue-size 2})
+             (Thread/sleep 100) (monitor {:queue-size 2})
+             (is (= (count @ids_) 3)))]))))
 
 (deftest worker-lifecycle-races
   (testing "Restart cannot interleave with stop's generation transition"

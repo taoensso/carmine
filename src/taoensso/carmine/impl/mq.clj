@@ -1137,8 +1137,8 @@
     (fn [{:keys [queue-size]}]
       (when (> (long queue-size) (long max-queue-size))
         (let [instant (enc/now-udt)
-              udt-last-warning (long @udt-last-warning_)]
-          (when (> (- instant udt-last-warning) (long (or warn-backoff-ms 0)))
+              udt-last-warning @udt-last-warning_] ; Keep boxed for identity CAS
+          (when (> (- instant (long udt-last-warning)) (long (or warn-backoff-ms 0)))
             (when (compare-and-set! udt-last-warning_ udt-last-warning instant)
               (trove/log!
                 {:ns log-ns, :level :warn, :id :carmine.mq/monitor-size-warning,
