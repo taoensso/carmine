@@ -10,8 +10,8 @@
   :test-paths ["test" #_"src"]
 
   :dependencies
-  [[com.taoensso/encore            "3.173.1"]
-   [com.taoensso/nippy              "3.10.0"]
+  [[com.taoensso/encore            "3.174.0"]
+   [com.taoensso/nippy              "3.10.1"]
    [com.taoensso/trove               "1.2.0"]
    ;; v2.13.x changes `GenericObjectPool.invalidateObject` (POOL-424)
    ;; in a way that can mask errors (POOL-431); revisit after:
