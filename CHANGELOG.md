@@ -2,6 +2,30 @@ This project uses [**Break Versioning**](https://www.taoensso.com/break-versioni
 
 ---
 
+# `v3.8.1` (2026-12-08)
+
+- **Dependency**: [on Clojars](https://clojars.org/com.taoensso/carmine/versions/3.8.1)
+- **Versioning**: [Break Versioning](https://www.taoensso.com/break-versioning)
+
+This is a **security hotfix** release, recommended for all users of Carmine's [Ring session store](https://cljdoc.org/d/com.taoensso/carmine/CURRENT/api/taoensso.carmine.ring). It should be a safe update for users of `v3.8.0`.
+
+As always please **report any unexpected problems** on [GitHub](https://github.com/taoensso/carmine/issues). Thanks! 🙏
+
+\- [Peter Taoussanis](https://www.taoensso.com)
+
+## Since `v3.8.0` (2026-12-02)
+
+### Security
+
+- \[sec] Ring session store: only use session keys of the form `<key-prefix>:<uuid>` [[bacaee86](https://github.com/taoensso/carmine/commit/bacaee86)]
+- \[sec] Ring session store: don't let in-flight writes restore deleted sessions [[da38fcba](https://github.com/taoensso/carmine/commit/da38fcba)]
+
+### Other
+
+- \[dep] Update to [Encore](https://www.taoensso.com/encore) v3.174.0 and [Nippy](https://www.taoensso.com/nippy) v3.10.1
+
+---
+
 # `v3.8.0` (2026-12-02)
 
 - **Dependency**: [on Clojars](https://clojars.org/com.taoensso/carmine/versions/3.8.0)
