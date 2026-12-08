@@ -40,13 +40,23 @@
     nil)
 
   (write-session [_ k data]
-    ;; Other keys were read as no session, so get a new key
-    (let [k (if (session-key? prefix k) k (str prefix ":" (enc/uuid-str)))]
-      (wcar conn-opts
-        (if ttl-secs
-          (car/setex k ttl-secs data)
-          (car/set   k          data)))
-      k)))
+    (if (session-key? prefix k)
+      (do
+        ;; Only update existing sessions, so a request that read a session
+        ;; before it was deleted (e.g. on logout) or expired can't restore it
+        (wcar conn-opts
+          (if ttl-secs
+            (car/set k data "XX" "EX" ttl-secs)
+            (car/set k data "XX")))
+        k)
+
+      ;; New session, or other keys (read as no session)
+      (let [k (str prefix ":" (enc/uuid-str))]
+        (wcar conn-opts
+          (if ttl-secs
+            (car/setex k ttl-secs data)
+            (car/set   k          data)))
+        k))))
 
 (defn carmine-store
   "Creates and returns a Carmine-backed Ring `SessionStore`.
@@ -58,7 +68,9 @@
                          session reads.
 
   Only `<key-prefix>:<lowercase uuid>` keys are used. Other cookie values
-  are treated as no session, and writes with them get a new session key."
+  are treated as no session, and writes with them get a new session key.
+  A write doesn't restore a session that was deleted or expired since it
+  was read."
   [conn-opts & [{:keys [key-prefix expiration-secs extend-on-read?]
                  :or   {key-prefix      "carmine:session"
                         expiration-secs (enc/secs :days 30)

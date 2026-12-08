@@ -34,6 +34,17 @@
        (is (nil? (store/delete-session s k)))
        (is (nil? (store/read-session s k)))])
 
+    (testing "Updates, and deleted sessions aren't restored by writes"
+      (doseq [[s ttl?] [[s true] [(ring/carmine-store conn-opts {:key-prefix prefix, :expiration-secs nil}) false]]]
+        (let [k (store/write-session s nil {:user 1})]
+          [(is (= (store/write-session s k {:user 2}) k))
+           (is (if ttl? (pos? (wcar* (car/ttl k))) (= (wcar* (car/ttl k)) -1)) "Update sets TTL")
+           (is (= (store/read-session s k) {:user 2}))
+           (do (store/delete-session s k) ; E.g. logout during a concurrent request
+               (is (= (store/write-session s k {:user 2 :cart [1]}) k)))
+           (is (nil? (store/read-session s k)))
+           (is (zero? (wcar* (car/exists k))))])))
+
     (testing "Other keys are never touched"
       (let [other   (tkey "other")
             similar (str (tkey "other-sessions") ":" (enc/uuid-str))
