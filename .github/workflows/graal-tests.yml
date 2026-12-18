@@ -29,7 +29,7 @@ jobs:
           distribution: graalvm-community
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 # 13.7.0
+      - uses: DeLaGuardo/setup-clojure@904f30e4c15ed93873427f018aac3de830a2f04a # 13.8.0
         with:
           lein: 2.12.0 # Pinned 2026-06-11: `latest` (2.13.0) currently breaks setup-clojure's Windows lein.ps1 shim
           bb: 1.12.218

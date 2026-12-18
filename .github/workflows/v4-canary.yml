@@ -29,7 +29,7 @@ jobs:
           java-version: '21'
           check-latest: true
 
-      - uses: DeLaGuardo/setup-clojure@4c7a6f613e5089821bb3bb2a33a3ee115578580d # 13.6.1
+      - uses: DeLaGuardo/setup-clojure@904f30e4c15ed93873427f018aac3de830a2f04a # 13.8.0
         with:
           lein: 2.12.0
 
